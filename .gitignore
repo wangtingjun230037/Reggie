@@ -1,0 +1,43 @@
+# Maven 构建产物
+target/
+
+# IDE 文件
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.settings/
+.project
+.classpath
+.factorypath
+
+# 操作系统文件
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 日志文件
+*.log
+logs/
+
+# 测试脚本和临时文件（本地测试用，不需要提交）
+test_*.py
+analyze_*.py
+check_images.py
+front_combo_test*.png
+front_combo_js.png
+front_combo_mobile.png
+combo_full.png
+mobile_real_click.png
+combo_item2.png
+combo_crop.png
+combo_page.png
+front_index.png
+img_test.png
+
+# Maven Wrapper 日志
+.mvn/wrapper/maven-wrapper.log
+
+# 根目录 application.yml 是 src/main/resources/application.yml 的副本，不入库避免混淆
+/application.yml

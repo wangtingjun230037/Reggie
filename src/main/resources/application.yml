@@ -1,0 +1,61 @@
+server:
+  port: 9000
+spring:
+  application:
+    #应用名称 , 可选
+    name: reggie_take_out
+  datasource:
+    druid:
+      driver-class-name: com.mysql.cj.jdbc.Driver
+      url: jdbc:mysql://localhost:3306/reggie?serverTimezone=Asia/Shanghai&useUnicode=true&characterEncoding=utf-8&zeroDateTimeBehavior=convertToNull&useSSL=false&allowPublicKeyRetrieval=true
+      username: root
+      password: 123456
+mybatis-plus:
+  configuration:
+    #在映射实体或者属性时，将数据库中表名和字段名中的下划线去掉，按照驼峰命名法映射 address_book ---> AddressBook
+    map-underscore-to-camel-case: true
+    #日志输出
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+    # 自动生成 19 位 Long 类型 ID
+      id-type: ASSIGN_ID
+
+# 文件上传路径
+reggie:
+  path: d:/桌面/reggie/src/main/resources/img/
+
+# 支付宝支付配置（电脑网站支付 alipay.trade.page.pay）
+# 文档：https://ideservice.alipay.com/cms/site/0iztfv
+# ⛔ 安全红线：应用私钥仅用于服务端签名，禁止存放客户端、禁止记入日志、禁止上传公共代码仓库
+alipay:
+  # 应用ID（APPID）：登录支付宝开放平台 -> 应用详情获取
+  # 沙箱环境在「沙箱」页面获取；正式环境在「我的应用」页面获取
+  app-id: 2021000000000000
+  # 应用私钥（商户私钥）：由开发者通过支付宝开放平台密钥工具生成
+  # 与上传到开放平台的应用公钥配对使用，仅保留在服务端
+  app-private-key: MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQ...请替换为你的应用私钥...
+  # 支付宝公钥：开放平台上传应用公钥后，平台返回对应的支付宝公钥
+  # 用于验签支付宝返回的同步/异步通知结果
+  alipay-public-key: MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA...请替换为你的支付宝公钥...
+  # 支付宝网关地址
+  # 沙箱环境：https://openapi-sandbox.dl.alipaydev.com/gateway.do
+  # 正式环境：https://openapi.alipay.com/gateway.do
+  server-url: https://openapi-sandbox.dl.alipaydev.com/gateway.do
+  # 编码字符集：支持 UTF-8 / GBK，与工程编码保持一致
+  charset: UTF-8
+  # 报文格式：固定 JSON
+  format: json
+  # 签名算法类型：推荐 RSA2（SHA256WithRSA），也支持 RSA
+  sign-type: RSA2
+  # 同步返回地址（return_url）：用户支付完成后浏览器跳转回商户页面的 URL
+  # 直接指向前端支付结果页，由前端读取 URL 中的 out_trade_no 后调用 /alipay/query 确认真实状态
+  # ⛔ 同步跳转结果不可信，最终状态以异步通知或查询接口为准
+  return-url: http://localhost:9000/front/page/pay-success.html
+  # 手机网站支付同步返回地址（wap_return_url）：移动端支付完成后浏览器跳转回的 URL
+  # 与 PC 端共用同一支付结果页
+  wap-return-url: http://localhost:9000/front/page/pay-success.html
+  # 异步通知地址（notify_url）：支付宝服务端 POST 支付结果到该地址
+  # 必须为公网可访问的 http(s) 地址，收到通知后必须先验签再处理业务
+  # PC 端与手机端共用同一异步通知地址（业务参数完全一致）
+  notify-url: http://localhost:9000/alipay/notify

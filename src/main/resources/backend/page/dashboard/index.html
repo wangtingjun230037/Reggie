@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>经营分析</title>
+  <link rel="icon" href="./../../favicon.ico">
+  <link rel="stylesheet" href="../../plugins/element-ui/index.css" />
+  <link rel="stylesheet" href="../../styles/common.css" />
+  <link rel="stylesheet" href="../../styles/page.css" />
+  <style>
+    html, body { height: 100%; margin: 0; }
+    #dashboard-app { padding: 16px; background: #f5f7fa; min-height: 100%; box-sizing: border-box; }
+    .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 16px; }
+    .kpi-card {
+      background: #fff; border-radius: 8px; padding: 18px 20px; display: flex; align-items: center;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    }
+    .kpi-icon {
+      width: 56px; height: 56px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+      color: #fff; font-size: 26px; margin-right: 16px; flex-shrink: 0;
+    }
+    .kpi-icon.k1 { background: linear-gradient(135deg, #ffd166, #ffb74d); }
+    .kpi-icon.k2 { background: linear-gradient(135deg, #4facfe, #2c8de8); }
+    .kpi-icon.k3 { background: linear-gradient(135deg, #43e97b, #28b463); }
+    .kpi-icon.k4 { background: linear-gradient(135deg, #fa709a, #ee5a6f); }
+    .kpi-meta .kpi-label { font-size: 13px; color: #909399; margin-bottom: 6px; }
+    .kpi-meta .kpi-value { font-size: 24px; font-weight: 600; color: #303133; }
+    .chart-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .chart-card { background: #fff; border-radius: 8px; padding: 16px 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.04); }
+    .chart-title { font-size: 15px; font-weight: 600; color: #303133; margin-bottom: 12px;
+      display: flex; align-items: center; justify-content: space-between; }
+    .chart-title .chart-tag { font-size: 12px; color: #909399; font-weight: 400; }
+    .chart-canvas { width: 100%; height: 320px; }
+    @media (max-width: 1100px) {
+      .kpi-row { grid-template-columns: repeat(2, 1fr); }
+      .chart-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="dashboard-app" v-cloak>
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="kpi-icon k1"><i class="el-icon-money"></i></div>
+        <div class="kpi-meta">
+          <div class="kpi-label">今日营业额</div>
+          <div class="kpi-value">¥{{ kpi.todayRevenue || 0 }}</div>
+        </div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon k2"><i class="el-icon-document"></i></div>
+        <div class="kpi-meta">
+          <div class="kpi-label">今日有效订单数</div>
+          <div class="kpi-value">{{ kpi.todayValidOrders || 0 }}</div>
+        </div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon k3"><i class="el-icon-user"></i></div>
+        <div class="kpi-meta">
+          <div class="kpi-label">平均用户总数</div>
+          <div class="kpi-value">{{ kpi.avgUsers || 0 }} 人</div>
+        </div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon k4"><i class="el-icon-wallet"></i></div>
+        <div class="kpi-meta">
+          <div class="kpi-label">历史客单价</div>
+          <div class="kpi-value">¥{{ kpi.avgOrderPrice || 0 }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-row">
+      <div class="chart-card">
+        <div class="chart-title">
+          营业额趋势
+          <span class="chart-tag">近 30 天</span>
+        </div>
+        <div ref="trendChart" class="chart-canvas"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">订单状态分布</div>
+        <div ref="statusChart" class="chart-canvas"></div>
+      </div>
+    </div>
+
+    <div class="chart-row">
+      <div class="chart-card">
+        <div class="chart-title">热销商品 Top 10</div>
+        <div ref="topChart" class="chart-canvas"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">最新操作员占比</div>
+        <div ref="operatorChart" class="chart-canvas"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../plugins/vue/vue.js"></script>
+  <script src="../../plugins/element-ui/index.js"></script>
+  <script src="../../plugins/axios/axios.min.js"></script>
+  <script src="../../js/request.js"></script>
+  <script src="../../plugins/echarts/echarts.min.js"></script>
+  <script>
+    Vue.prototype.$http = function (config) {
+      var instance = (typeof $axios !== 'undefined') ? $axios : axios
+      return instance(config)
+    }
+    new Vue({
+      el: '#dashboard-app',
+      data() {
+        return {
+          kpi: { todayRevenue: 0, todayValidOrders: 0, avgUsers: 0, avgOrderPrice: 0 },
+          charts: {}
+        }
+      },
+      async created() {
+        await this.loadAll()
+      },
+      mounted() {
+        this.$nextTick(() => {
+          this.initCharts()
+        })
+      },
+      beforeDestroy() {
+        Object.values(this.charts).forEach(c => c && c.dispose && c.dispose())
+      },
+      methods: {
+        async loadAll() {
+          await Promise.all([
+            this.loadKpi(),
+            this.loadRevenueTrend(),
+            this.loadOrderStatus(),
+            this.loadTopDishes(),
+            this.loadOperatorStats()
+          ])
+        },
+        async loadKpi() {
+          const res = await this.$http({ url: '/dashboard/overview', method: 'get' })
+          if (res && res.code === 1 && res.data) {
+            this.kpi = {
+              todayRevenue: Number(res.data.todayRevenue || 0).toFixed(2),
+              todayValidOrders: res.data.todayValidOrders || 0,
+              avgUsers: res.data.avgUsers || 0,
+              avgOrderPrice: Number(res.data.avgOrderPrice || 0).toFixed(2)
+            }
+          }
+        },
+        async loadRevenueTrend() {
+          const res = await this.$http({ url: '/dashboard/revenue-trend?days=30', method: 'get' })
+          if (res && res.code === 1 && res.data) {
+            this.renderTrend(res.data.dates || [], res.data.values || [])
+          }
+        },
+        async loadOrderStatus() {
+          const res = await this.$http({ url: '/dashboard/order-status', method: 'get' })
+          if (res && res.code === 1 && res.data) {
+            const data = res.data
+            this.renderStatus(data.map(d => ({ name: d.name, value: d.count })))
+          }
+        },
+        async loadTopDishes() {
+          const res = await this.$http({ url: '/dashboard/top-dishes', method: 'get' })
+          if (res && res.code === 1 && res.data) {
+            const list = res.data
+            // 横向条形：name 在 Y 轴，number 在 X 轴
+            this.renderTop(list.map(d => d.name).reverse(), list.map(d => Number(d.number || 0)).reverse())
+          }
+        },
+        async loadOperatorStats() {
+          const res = await this.$http({ url: '/dashboard/operator-stats', method: 'get' })
+          if (res && res.code === 1 && res.data) {
+            const data = res.data
+            this.renderOperator(data.map(d => ({ name: d.name, value: d.count })))
+          }
+        },
+        initCharts() {
+          this.charts.trend = echarts.init(this.$refs.trendChart)
+          this.charts.status = echarts.init(this.$refs.statusChart)
+          this.charts.top = echarts.init(this.$refs.topChart)
+          this.charts.operator = echarts.init(this.$refs.operatorChart)
+          window.addEventListener('resize', () => {
+            Object.values(this.charts).forEach(c => c && c.resize && c.resize())
+          })
+          // 占位
+          this.renderTrend([], [])
+          this.renderStatus([])
+          this.renderTop([], [])
+          this.renderOperator([])
+        },
+        renderTrend(dates, values) {
+          if (!this.charts.trend) return
+          this.charts.trend.setOption({
+            tooltip: { trigger: 'axis' },
+            grid: { left: 40, right: 20, top: 30, bottom: 40 },
+            xAxis: { type: 'category', data: dates, axisLine: { lineStyle: { color: '#dcdfe6' } } },
+            yAxis: { type: 'value', splitLine: { lineStyle: { color: '#f0f2f5' } } },
+            series: [{
+              name: '营业额', type: 'line', smooth: true, data: values,
+              lineStyle: { color: '#ffc200', width: 3 },
+              itemStyle: { color: '#ffc200' },
+              areaStyle: {
+                color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
+                  colorStops: [{ offset: 0, color: 'rgba(255,194,0,0.4)' }, { offset: 1, color: 'rgba(255,194,0,0.02)' }] }
+              }
+            }]
+          })
+        },
+        renderStatus(data) {
+          if (!this.charts.status) return
+          this.charts.status.setOption({
+            tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+            legend: { bottom: 0 },
+            color: ['#5470c6', '#91cc75', '#fac858', '#ee6666', '#73c0de'],
+            series: [{
+              name: '订单状态', type: 'pie', radius: ['45%', '70%'], center: ['50%', '45%'],
+              avoidLabelOverlap: true,
+              label: { show: true, formatter: '{b}\n{d}%' },
+              data: data
+            }]
+          })
+        },
+        renderTop(names, values) {
+          if (!this.charts.top) return
+          this.charts.top.setOption({
+            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+            grid: { left: 80, right: 30, top: 20, bottom: 30 },
+            xAxis: { type: 'value' },
+            yAxis: { type: 'category', data: names, axisLabel: { fontSize: 12 } },
+            series: [{
+              name: '销量', type: 'bar', data: values,
+              itemStyle: {
+                color: { type: 'linear', x: 0, y: 0, x2: 1, y2: 0,
+                  colorStops: [{ offset: 0, color: '#ffc200' }, { offset: 1, color: '#ffb74d' }] }
+              },
+              label: { show: true, position: 'right' }
+            }]
+          })
+        },
+        renderOperator(data) {
+          if (!this.charts.operator) return
+          this.charts.operator.setOption({
+            tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+            legend: { bottom: 0, type: 'scroll' },
+            color: ['#ffc200', '#4facfe', '#43e97b', '#fa709a', '#a18cd1', '#fccb90', '#f5576c', '#5ee7df'],
+            series: [{
+              name: '操作员', type: 'pie', radius: '70%', center: ['50%', '45%'],
+              label: { formatter: '{b}\n{d}%' },
+              data: data
+            }]
+          })
+        }
+      }
+    })
+  </script>
+</body>
+</html>

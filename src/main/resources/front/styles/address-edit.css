@@ -1,0 +1,303 @@
+#address_edit {
+  height: 100%;
+}
+#address_edit .divHead {
+  width: 100%;
+  height: 88rem;
+  opacity: 1;
+  background: #333333;
+  position: relative;
+}
+
+#address_edit .divHead .divTitle {
+  font-size: 18rem;
+  font-family: PingFangSC, PingFangSC-Regular;
+  font-weight: 500;
+  text-align: center;
+  color: #ffffff;
+  line-height: 25rem;
+  letter-spacing: 0;
+  position: absolute;
+  bottom: 13rem;
+  width: 100%;
+}
+
+#address_edit .divHead .divTitle i {
+  position: absolute;
+  left: 16rem;
+  top: 50%;
+  transform: translate(0, -50%);
+}
+
+#address_edit .divContent {
+  height: 100%;
+  opacity: 1;
+  background: #ffffff;
+  padding-left: 9rem;
+  padding-right: 9rem;
+}
+
+#address_edit .divContent .divItem {
+  height: 55rem;
+  line-height: 55rem;
+  font-size: 14rem;
+  font-family: PingFangSC, PingFangSC-Regular;
+  font-weight: 500;
+  text-align: left;
+  color: #333333;
+  line-height: 20rem;
+  letter-spacing: 0rem;
+  border-bottom: 1px solid #efefef;
+  display: flex;
+  align-items: center;
+}
+
+#address_edit .divContent .divItem .el-input {
+  width: auto;
+}
+
+#address_edit .divContent .divItem input {
+  border: 0;
+  padding: 0;
+}
+
+#address_edit .divContent .divItem .inputUser {
+  width: 150rem;
+}
+
+#address_edit .divContent .divItem span {
+  display: block;
+}
+
+#address_edit .divContent .divItem span:first-child {
+  margin-right: 12rem;
+  white-space: nowrap;
+  width: 69rem;
+}
+
+#address_edit .divContent .divItem .spanChecked {
+  width: 50rem;
+}
+
+#address_edit .divContent .divItem span i {
+  width: 16rem;
+  height: 16rem;
+  background: url(./../images/checked_false.png);
+  display: inline-block;
+  background-size: cover;
+  vertical-align: sub;
+}
+
+#address_edit .divContent .divItem span .iActive {
+  background: url(./../images/checked_true.png);
+  background-size: cover;
+}
+
+#address_edit .divContent .divItem .spanItem {
+  width: 34rem;
+  height: 20rem;
+  opacity: 1;
+  border: 1px solid #e5e4e4;
+  border-radius: 3rem;
+  text-align: center;
+  margin-right: 10rem;
+  border-radius: 2px;
+  font-family: PingFangSC, PingFangSC-Regular;
+  font-weight: 400;
+  color: #333333;
+}
+
+#address_edit .divContent .divItem .spanActiveCompany {
+  background: #e1f1fe;
+}
+
+#address_edit .divContent .divItem .spanActiveHome {
+  background: #fef8e7;
+}
+
+#address_edit .divContent .divItem .spanActiveSchool {
+  background: #e7fef8;
+}
+
+#address_edit .divContent .divItem .el-input__inner {
+  font-size: 13px;
+  font-family: PingFangSC, PingFangSC-Regular;
+  font-weight: 400;
+  text-align: left;
+  color: #333333;
+}
+
+#address_edit .divContent .divSave {
+  height: 36rem;
+  opacity: 1;
+  background: #ffc200;
+  border-radius: 18rem;
+  font-size: 15rem;
+  font-family: PingFangSC, PingFangSC-Regular;
+  font-weight: 500;
+  text-align: center;
+  color: #333333;
+  line-height: 36rem;
+  margin-top: 20rem;
+}
+
+#address_edit .divContent .divDelete {
+  height: 36rem;
+  opacity: 1;
+  background: #f6f6f6;
+  border-radius: 18rem;
+  font-size: 15rem;
+  font-family: PingFangSC, PingFangSC-Regular;
+  font-weight: 500;
+  text-align: center;
+  color: #333333;
+  line-height: 36rem;
+  margin-top: 20rem;
+}
+
+/* 地图选点按钮 */
+#address_edit .spanMapBtn {
+  white-space: nowrap;
+  width: auto !important;
+  padding: 0 8rem;
+  height: 28rem;
+  line-height: 28rem;
+  margin-left: 8rem;
+  background: #ffc200;
+  color: #333;
+  border-radius: 4rem;
+  font-size: 13rem;
+  cursor: pointer;
+}
+
+/* 地图模态框 */
+#address_edit .mapModal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: #fff;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+}
+
+#address_edit .mapHeader {
+  height: 50rem;
+  background: #333333;
+  color: #fff;
+  line-height: 50rem;
+  text-align: center;
+  font-size: 17rem;
+  position: relative;
+  flex-shrink: 0;
+}
+
+#address_edit .mapHeader i {
+  position: absolute;
+  left: 16rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 20rem;
+}
+
+#address_edit .mapSearch {
+  position: relative;
+  padding: 8rem 12rem;
+  flex-shrink: 0;
+}
+
+#address_edit .mapSearch input {
+  width: 100%;
+  height: 36rem;
+  border: 1px solid #ddd;
+  border-radius: 4rem;
+  padding: 0 10rem;
+  font-size: 14rem;
+  box-sizing: border-box;
+}
+
+#address_edit .searchResult {
+  position: absolute;
+  top: 48rem;
+  left: 12rem;
+  right: 12rem;
+  max-height: 240rem;
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid #eee;
+  border-radius: 4rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  z-index: 10;
+  box-shadow: 0 2rem 8rem rgba(0,0,0,0.1);
+}
+
+#address_edit .searchResult li {
+  padding: 10rem 12rem;
+  border-bottom: 1px solid #f5f5f5;
+  cursor: pointer;
+}
+
+#address_edit .searchResult li:active {
+  background: #f5f5f5;
+}
+
+#address_edit .tipName {
+  font-size: 14rem;
+  color: #333;
+}
+
+#address_edit .tipAddr {
+  font-size: 12rem;
+  color: #999;
+  margin-top: 2rem;
+}
+
+#address_edit .mapContainer {
+  flex: 1;
+  width: 100%;
+  min-height: 300rem;
+  position: relative;
+}
+
+/* 中心准星：底部尖角对准地图几何中心 */
+#address_edit .mapCrosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -100%);
+  font-size: 32rem;
+  z-index: 5;
+  pointer-events: none;   /* 不阻挡地图拖动 */
+  filter: drop-shadow(0 2rem 4rem rgba(0,0,0,0.3));
+}
+
+#address_edit .mapFooter {
+  flex-shrink: 0;
+  padding: 10rem 12rem;
+  border-top: 1px solid #eee;
+  background: #fff;
+}
+
+#address_edit .selectedAddr {
+  font-size: 13rem;
+  color: #333;
+  min-height: 36rem;
+  line-height: 18rem;
+  padding: 4rem 0;
+  word-break: break-all;
+}
+
+#address_edit .confirmBtn {
+  height: 40rem;
+  background: #ffc200;
+  color: #333;
+  text-align: center;
+  line-height: 40rem;
+  border-radius: 20rem;
+  font-size: 15rem;
+  font-weight: 500;
+}

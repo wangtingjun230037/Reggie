@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0,user-scalable=no,minimal-ui">
+        <title>菩提阁</title>
+        <link rel="icon" href="./../images/favico.ico">
+        <!--不同屏幕尺寸根字体设置-->
+        <script src="./../js/base.js"></script>
+        <!--element-ui的样式-->
+        <link rel="stylesheet" href="../../backend/plugins/element-ui/index.css" />
+        <!--引入vant样式-->
+        <link rel="stylesheet" href="../styles/vant.min.css"/>
+        <!-- 引入样式  -->
+        <link rel="stylesheet" href="../styles/index.css" />
+        <!--本页面内容的样式-->
+        <link rel="stylesheet" href="./../styles/address-edit.css" />
+        <!-- 高德地图安全密钥配置（必须在SDK加载前设置） -->
+        <script type="text/javascript">
+            window._AMapSecurityConfig = {
+                securityJsCode: '193b1670319660440681a69bf247ccbe'
+            }
+        </script>
+    </head>
+    <body>
+        <div id="address_edit" class="app">
+            <div class="divHead">
+                <div class="divTitle">
+                    <i class="el-icon-arrow-left" @click="goBack"></i>{{title}}
+                </div>
+            </div>
+            <div class="divContent">
+                <div class="divItem">
+                   <span>联系人：</span> 
+                   <el-input placeholder=" 请填写收货人的姓名" v-model="form.consignee"  maxlength='10' class="inputUser"/></el-input>
+                   <span class="spanChecked" @click="form.sex = '1'">
+                    <i :class="{iActive:form.sex === '1'}"></i>
+                    先生
+                   </span>
+                   <span class="spanChecked" @click="form.sex = '0'">
+                    <i :class="{iActive:form.sex === '0'}"></i>
+                    女士
+                </span>
+                </div>
+                <div class="divItem">
+                    <span>手机号：</span> 
+                    <el-input placeholder=" 请填写收货人手机号码" v-model="form.phone"  maxlength='20' style="width: calc(100% - 80rem);"/></el-input>
+                </div>
+                <div class="divItem">
+                    <span>收货地址：</span>
+                    <el-input placeholder=" 请输入收货地址" v-model="form.detail"  maxlength='140'/></el-input>
+                    <span class="spanMapBtn" @click="openMap">📍地图</span>
+                </div>
+                <div class="divItem ">
+                    <span>标签：</span> 
+                    <span v-for="(item,index) in labelList" :key="index" @click="form.label = item;activeIndex = index" :class="{spanItem:true,spanActiveSchool:activeIndex === index}">{{item}}</span>
+                </div>
+                <div class="divSave" @click="saveAddress">保存地址</div>
+                <div class="divDelete" @click="deleteAddress" v-if="id">删除地址</div>
+            </div>
+            <!-- 地图选点模态框 -->
+            <div class="mapModal" v-if="mapVisible">
+                <div class="mapHeader">
+                    <i class="el-icon-close" @click="closeMap"></i>
+                    <span>地图选点</span>
+                </div>
+                <div class="mapSearch">
+                    <input type="text" v-model="searchKeyword" placeholder="搜索地点（如：天安门）" @input="onSearchInput" />
+                    <ul class="searchResult" v-if="searchTips.length">
+                        <li v-for="(tip,index) in searchTips" :key="index" @click="selectTip(tip)">
+                            <div class="tipName">{{tip.name}}</div>
+                            <div class="tipAddr">{{tip.district}}{{tip.address}}</div>
+                        </li>
+                    </ul>
+                </div>
+                <div class="mapContainer" id="mapContainer">
+                    <!-- 中心准星：底部尖角对准地图中心，拖动地图时自动选址 -->
+                    <div class="mapCrosshair">📍</div>
+                </div>
+                <div class="mapFooter">
+                    <div class="selectedAddr">{{selectedAddress || '拖动地图选择地址'}}</div>
+                    <div class="confirmBtn" @click="confirmAddress">确认地址</div>
+                </div>
+            </div>
+        </div>
+        <!-- 开发环境版本,包含了有帮助的命令行警告 -->
+        <script src="../../backend/plugins/vue/vue.js"></script>
+        <!-- 引入组件库 -->
+        <script src="../../backend/plugins/element-ui/index.js"></script>
+        <!-- 引入vant样式 -->
+        <script src="./../js/vant.min.js"></script>       
+        <script src="./../js/common.js"></script>
+        <script src="./../api/address.js"></script>
+        <!-- 引入axios -->
+        <script src="../../backend/plugins/axios/axios.min.js"></script>
+        <script src="./../js/request.js"></script>
+        <script>
+            new Vue({
+                el:"#address_edit",
+                data(){
+                    return {
+                        title:'新增收货地址',
+                        form:{
+                            consignee:'',//联系人
+                            phone:undefined,//手机号
+                            sex:'1',//0表示女 1 表示男
+                            detail:'',//收货地址
+                            label:'公司',//标签
+                        },
+                        labelList:[
+                            '无','公司','家','学校'
+                        ],
+                        id:undefined,
+                        activeIndex :0,
+                        fromOrder:false,        // 是否从订单页跳来（保存后跳回订单页）
+                        // 地图相关
+                        mapVisible:false,       // 地图模态框是否显示
+                        mapInstance:null,       // 地图实例
+                        geocoder:null,          // 反地理编码实例
+                        autoComplete:null,      // 搜索建议实例
+                        searchKeyword:'',       // 搜索关键词
+                        searchTips:[],          // 搜索建议列表
+                        selectedAddress:'',     // 当前选中的地址文本
+                        selectedLngLat:null,    // 当前选中的经纬度
+                        sdkReady:false,         // 高德SDK是否已加载
+                    }
+                },
+                computed:{},
+                created(){
+                    this.initData()
+                },
+                mounted(){
+                },
+                methods:{
+                    goBack(){
+                        history.go(-1)
+                    },
+                    // ===== 高德地图相关 =====
+                    // 动态加载高德SDK（仅加载一次）
+                    loadAMapSDK(){
+                        if(this.sdkReady) return Promise.resolve()
+                        if(window.AMap) { this.sdkReady = true; return Promise.resolve() }
+                        return new Promise((resolve, reject) => {
+                            const script = document.createElement('script')
+                            script.src = 'https://webapi.amap.com/maps?v=2.0&key=0b0e7092dc4868fbeb2ab42f4718050c&plugin=AMap.Geocoder,AMap.AutoComplete,AMap.PlaceSearch,AMap.Geolocation'
+                            script.onload = () => { this.sdkReady = true; resolve() }
+                            script.onerror = () => reject(new Error('地图SDK加载失败，请检查网络或JS API Key'))
+                            document.head.appendChild(script)
+                        })
+                    },
+                    // 打开地图
+                    async openMap(){
+                        this.mapVisible = true
+                        try {
+                            await this.loadAMapSDK()
+                            // 等待DOM渲染后再初始化地图
+                            this.$nextTick(() => { this.initMap() })
+                        } catch (e) {
+                            this.$notify({ type:'warning', message: e.message })
+                            this.mapVisible = false
+                        }
+                    },
+                    // 关闭地图
+                    closeMap(){
+                        this.mapVisible = false
+                        this.searchKeyword = ''
+                        this.searchTips = []
+                        this.selectedAddress = ''
+                        this.selectedLngLat = null
+                    },
+                    // 初始化地图
+                    initMap(){
+                        if(!window.AMap){ return }
+                        // 默认中心：北京天安门，加载后尝试定位到当前城市
+                        this.mapInstance = new AMap.Map('mapContainer', {
+                            zoom: 15,
+                            center: [116.397428, 39.90923]
+                        })
+                        // 按官方文档推荐方式显式加载插件，避免 plugin 参数加载失败
+                        this.mapInstance.plugin(['AMap.Geocoder','AMap.AutoComplete','AMap.Geolocation'], () => {
+                            this.geocoder = new AMap.Geocoder({ city: '全国' })
+                            this.autoComplete = new AMap.AutoComplete({ city: '全国' })
+                            this.bindMapEvents()
+                            this.tryLocate()
+                        })
+                    },
+                    // 绑定地图事件
+                    bindMapEvents(){
+                        // 拖动地图时提示
+                        this.mapInstance.on('dragging', () => {
+                            this.selectedAddress = '松开手指后定位...'
+                        })
+                        // 拖动结束后，取地图中心做反地理编码（准星始终对准中心）
+                        this.mapInstance.on('dragend', () => {
+                            const center = this.mapInstance.getCenter()
+                            this.selectedLngLat = center
+                            this.reverseGeocode(center)
+                        })
+                    },
+                    // 尝试定位到当前位置
+                    tryLocate(){
+                        const geolocation = new AMap.Geolocation({
+                            enableHighAccuracy: true,
+                            timeout: 5000
+                        })
+                        geolocation.getCurrentPosition((status, result) => {
+                            if(status === 'complete'){
+                                this.mapInstance.setCenter(result.position)
+                            }
+                            // 无论定位成功与否，都先对当前中心做一次反地理编码
+                            const center = this.mapInstance.getCenter()
+                            this.selectedLngLat = center
+                            this.reverseGeocode(center)
+                        })
+                    },
+                    // 反地理编码：经纬度 → 地址
+                    reverseGeocode(lnglat){
+                        if(!this.geocoder){
+                            console.error('[地图] geocoder 未初始化')
+                            this.selectedAddress = '地图组件未就绪，请稍后重试'
+                            return
+                        }
+                        // 高德 LngLat 对象 → [lng, lat] 数组（官方文档标准传参格式）
+                        const lngLatArr = [lnglat.getLng(), lnglat.getLat()]
+                        console.log('[地图] 反地理编码请求:', lngLatArr)
+                        this.geocoder.getAddress(lngLatArr, (status, result) => {
+                            console.log('[地图] 反地理编码响应:', status, result)
+                            if(status === 'complete' && result.info === 'OK'){
+                                this.selectedAddress = result.regeocode.formattedAddress
+                            }else{
+                                const reason = (result && result.info) ? result.info : '未知错误'
+                                this.selectedAddress = '未能获取地址(' + reason + ')'
+                            }
+                        })
+                    },
+                    // 搜索框输入
+                    onSearchInput(){
+                        if(!this.searchKeyword.trim() || !this.autoComplete){ this.searchTips = []; return }
+                        this.autoComplete.search(this.searchKeyword, (status, result) => {
+                            if(status === 'complete'){
+                                this.searchTips = result.tips.filter(t => t.location)
+                            }
+                        })
+                    },
+                    // 选中搜索建议项：移动地图中心，准星自动对准，触发反地理编码
+                    selectTip(tip){
+                        this.searchKeyword = tip.name
+                        this.searchTips = []
+                        const lnglat = tip.location
+                        this.mapInstance.setCenter(lnglat)
+                        this.selectedLngLat = lnglat
+                        this.reverseGeocode(lnglat)
+                    },
+                    // 确认地址：填入表单并关闭
+                    confirmAddress(){
+                        if(!this.selectedAddress){
+                            this.$notify({ type:'warning', message:'请先在地图上选择一个地址'})
+                            return
+                        }
+                        this.form.detail = this.selectedAddress
+                        this.closeMap()
+                    },
+                    async initData(){
+                        const params = parseUrl(window.location.search)
+                        this.id = params.id
+                        // 解析来源：从订单页跳来时保存后直接回订单页
+                        this.fromOrder = params.from === 'order'
+                        if(params.id){
+                            this.title = '编辑收货地址'
+                            const res = await addressFindOneApi(params.id)
+                            if(res.code === 1){
+                                this.form = res.data
+                            }else{
+                                this.$notify({ type:'warning', message:res.msg});
+                            }
+                        }
+                    },
+                    // 保存/删除成功后：自然后退到地址管理页（总览）
+                    // address.html 会通过 pageshow 事件刷新列表，显示新增/修改后的地址
+                    // 历史记录不堆积，点一次返回即可回到来源页（订单页/个人中心）
+                    goBackAfterSave(){
+                        history.go(-1)
+                    },
+                    async saveAddress(){
+                        const form = this.form
+                        if(!form.consignee){
+                            this.$notify({ type:'warning', message:'请输入联系人'});
+                            return 
+                        }
+                        if(!form.phone){
+                            this.$notify({ type:'warning', message:'请输入手机号'});
+                            return 
+                        }
+                        if(!form.detail){
+                            this.$notify({ type:'warning', message:'请输入收货地址'});
+                            return 
+                        }
+                        const reg = /^1[3-9][0-9]{9}$/
+                        if(!reg.test(form.phone)){
+                            this.$notify({ type:'warning', message:'手机号码不合法'});
+                            return  
+                        }
+                        let res= {}
+                        if(this.id){
+                            res = await updateAddressApi(this.form)
+                        }else{
+                            res = await addAddressApi(this.form)
+                        }
+                        
+                        if(res.code === 1){
+                            window.requestAnimationFrame(()=>{
+                                this.goBackAfterSave()
+                            })
+                        }else{
+                            this.$notify({ type:'warning', message:res.msg});
+                        }
+                    },
+                    deleteAddress(){
+                        this.$dialog.confirm({
+                            title: '确认删除',
+                            message: '确认要删除当前地址吗？',
+                        })
+                        .then( async () => {
+                            const res = await deleteAddressApi({id:this.id})
+                            if(res.code === 1){
+                                window.requestAnimationFrame(()=>{
+                                    this.goBackAfterSave()
+                                })
+                            }else{
+                                this.$notify({ type:'warning', message:res.msg});
+                            }
+                        })
+                        .catch(() => {
+                        });
+                    },
+                }
+            })
+            </script>
+    </body>
+</html>

@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0,user-scalable=no,minimal-ui">
+        <title>菩提阁-支付</title>
+        <link rel="icon" href="./../images/favico.ico">
+        <!--不同屏幕尺寸根字体设置-->
+        <script src="./../js/base.js"></script>
+        <!--element-ui的样式-->
+        <link rel="stylesheet" href="../../backend/plugins/element-ui/index.css" />
+        <!-- 引入样式  -->
+        <link rel="stylesheet" href="../styles/index.css" />
+        <!-- 二维码生成库（qrcodejs，本地渲染二维码） -->
+        <script src="https://cdn.bootcdn.net/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+        <style>
+            #pay .divHead {
+                width: 100%;
+                height: 88rem;
+                opacity: 1;
+                background: #333333;
+                position: relative;
+            }
+            #pay .divHead .divTitle {
+                font-size: 18rem;
+                font-family: PingFangSC, PingFangSC-Regular;
+                font-weight: 500;
+                text-align: center;
+                color: #ffffff;
+                line-height: 25rem;
+                position: absolute;
+                bottom: 13rem;
+                width: 100%;
+            }
+            #pay .divHead .divTitle i {
+                position: absolute;
+                left: 16rem;
+                top: 50%;
+                transform: translateY(-50%);
+            }
+            #pay .divContent {
+                min-height: calc(100vh - 88rem);
+                width: 100%;
+                background: #f5f5f5;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                padding-top: 40rem;
+                box-sizing: border-box;
+            }
+            /* 二维码卡片 */
+            #pay .qrCard {
+                width: 86%;
+                background: #fff;
+                border-radius: 12rem;
+                padding: 30rem 20rem;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                box-shadow: 0 2rem 12rem rgba(0,0,0,0.06);
+            }
+            #pay .qrCard .payTitle {
+                font-size: 18rem;
+                font-weight: 600;
+                color: #333;
+            }
+            #pay .qrCard .payAmount {
+                font-size: 28rem;
+                color: #ff4d4f;
+                font-weight: 600;
+                margin-top: 8rem;
+            }
+            #pay .qrCard .qrWrap {
+                width: 220rem;
+                height: 220rem;
+                margin: 24rem 0;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                position: relative;
+            }
+            /* 二维码过期遮罩 */
+            #pay .qrCard .qrMask {
+                position: absolute;
+                top: 0; left: 0;
+                width: 100%; height: 100%;
+                background: rgba(255,255,255,0.92);
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                color: #999;
+                font-size: 14rem;
+            }
+            #pay .qrCard .qrMask .refreshBtn {
+                margin-top: 12rem;
+                padding: 6rem 20rem;
+                background: #ffc200;
+                color: #333;
+                border-radius: 16rem;
+                font-size: 13rem;
+            }
+            #pay .qrCard .qrTip {
+                font-size: 13rem;
+                color: #999;
+                text-align: center;
+                line-height: 20rem;
+            }
+            #pay .qrCard .qrTip .alipayIcon {
+                color: #1677ff;
+                font-weight: 500;
+            }
+            /* 状态提示 */
+            #pay .statusTip {
+                margin-top: 24rem;
+                font-size: 14rem;
+                color: #999;
+            }
+            #pay .statusTip .dot {
+                display: inline-block;
+                width: 8rem;
+                height: 8rem;
+                background: #52c41a;
+                border-radius: 50%;
+                margin-right: 6rem;
+                animation: blink 1s infinite;
+            }
+            @keyframes blink { 50% { opacity: 0.3; } }
+            /* 底部按钮 */
+            #pay .btnRow {
+                margin-top: 30rem;
+                display: flex;
+                gap: 16rem;
+            }
+            #pay .btnRow .btn {
+                padding: 10rem 28rem;
+                border-radius: 20rem;
+                font-size: 14rem;
+                font-weight: 500;
+            }
+            #pay .btnRow .btnWap {
+                background: #1677ff;
+                color: #fff;
+            }
+            #pay .btnRow .btnOrder {
+                background: #fff;
+                color: #333;
+                border: 1px solid #ddd;
+            }
+            /* loading / fail */
+            #pay .centerMsg {
+                margin-top: 200rem;
+                text-align: center;
+            }
+            #pay .centerMsg .icon {
+                width: 60rem;
+                height: 60rem;
+                border: 3rem solid #ffc200;
+                border-top-color: transparent;
+                border-radius: 50%;
+                animation: spin 1s linear infinite;
+                margin: 0 auto;
+            }
+            @keyframes spin { to { transform: rotate(360deg); } }
+            #pay .centerMsg .msg {
+                font-size: 16rem;
+                color: #333;
+                margin-top: 20rem;
+            }
+            #pay .centerMsg .btnView {
+                margin: 30rem auto 0;
+                width: 124rem;
+                height: 36rem;
+                background: #ffc200;
+                border-radius: 18px;
+                font-size: 15rem;
+                color: #333;
+                line-height: 36rem;
+            }
+        </style>
+    </head>
+    <body>
+        <div id="pay" class="app">
+            <div class="divHead">
+                <div class="divTitle">
+                    <i class="el-icon-arrow-left" @click="goBack"></i>
+                    收银台
+                </div>
+            </div>
+
+            <!-- loading -->
+            <div class="centerMsg" v-if="state === 'loading'">
+                <div class="icon"></div>
+                <div class="msg">正在生成二维码...</div>
+            </div>
+
+            <!-- fail -->
+            <div class="centerMsg" v-else-if="state === 'fail'">
+                <div class="msg">{{failMsg}}</div>
+                <div class="btnView" @click="goOrder">返回订单</div>
+            </div>
+
+            <!-- 二维码支付 -->
+            <div class="divContent" v-else-if="state === 'qrcode'">
+                <div class="qrCard">
+                    <div class="payTitle">支付宝扫码支付</div>
+                    <div class="payAmount">￥{{amount}}</div>
+                    <div class="qrWrap">
+                        <!-- 二维码渲染容器 -->
+                        <div id="qrcodeBox" style="display:flex;align-items:center;justify-content:center;"></div>
+                        <!-- 过期遮罩 -->
+                        <div class="qrMask" v-if="expired">
+                            <div>二维码已过期</div>
+                            <div class="refreshBtn" @click="startPay">点击刷新</div>
+                        </div>
+                    </div>
+                    <div class="qrTip">
+                        请使用 <span class="alipayIcon">支付宝</span> 扫一扫<br>
+                        扫描上方二维码完成支付
+                    </div>
+                </div>
+
+                <div class="statusTip">
+                    <span class="dot"></span>{{statusTip}}
+                </div>
+
+                <div class="btnRow">
+                    <div class="btn btnWap" @click="goWapPay">跳转支付宝App</div>
+                    <div class="btn btnOrder" @click="goOrder">返回订单</div>
+                </div>
+            </div>
+
+            <!-- 支付成功 -->
+            <div class="centerMsg" v-else-if="state === 'success'">
+                <div style="font-size:48rem;color:#52c41a;">✓</div>
+                <div class="msg">支付成功</div>
+                <div style="font-size:28rem;color:#ff4d4f;font-weight:600;margin-top:12rem;">￥{{amount}}</div>
+                <div class="btnView" @click="goOrder">查看订单</div>
+            </div>
+        </div>
+        <script src="../../backend/plugins/vue/vue.js"></script>
+        <script src="../../backend/plugins/element-ui/index.js"></script>
+        <script src="../../backend/plugins/axios/axios.min.js"></script>
+        <script src="./../js/request.js"></script>
+        <script src="./../api/order.js"></script>
+        <script>
+        new Vue({
+            el:"#pay",
+            data(){
+                return {
+                    orderNo:'',
+                    amount:'',              // 支付金额（展示用，从查询接口获取）
+                    state:'loading',        // loading / qrcode / success / fail
+                    failMsg:'',
+                    statusTip:'等待买家付款...',
+                    expired:false,          // 二维码是否过期
+                    pollTimer:null,         // 轮询定时器
+                    pollCount:0,            // 轮询次数（最多 60 次 = 2分钟）
+                    qrcodeInstance:null     // qrcodejs 实例
+                }
+            },
+            created(){
+                const params = new URLSearchParams(window.location.search)
+                this.orderNo = params.get('orderNo') || ''
+                if(this.orderNo){
+                    this.startPay()
+                }else{
+                    this.state = 'fail'
+                    this.failMsg = '未获取到订单号'
+                }
+            },
+            beforeDestroy(){
+                this.stopPoll()
+            },
+            methods:{
+                goBack(){
+                    this.stopPoll()
+                    history.go(-1)
+                },
+                goOrder(){
+                    this.stopPoll()
+                    window.location.replace('/front/page/order.html')
+                },
+                // 生成二维码并开始轮询
+                async startPay(){
+                    this.state = 'loading'
+                    this.expired = false
+                    this.pollCount = 0
+                    try{
+                        const res = await qrcodePayApi(this.orderNo)
+                        if(res.code === 1){
+                            // res.data 是 { qrCode, amount }
+                            this.amount = res.data.amount
+                            this.state = 'qrcode'
+                            this.$nextTick(() => {
+                                this.renderQrcode(res.data.qrCode)
+                            })
+                            // 开始轮询查询支付状态
+                            this.startPoll()
+                        }else{
+                            this.state = 'fail'
+                            this.failMsg = res.msg || '生成二维码失败'
+                        }
+                    }catch(e){
+                        this.state = 'fail'
+                        this.failMsg = '网络异常，请稍后重试'
+                    }
+                },
+                // 用 qrcodejs 渲染二维码
+                renderQrcode(qrUrl){
+                    const box = document.getElementById('qrcodeBox')
+                    if(!box) return
+                    box.innerHTML = ''
+                    this.qrcodeInstance = new QRCode(box, {
+                        text: qrUrl,
+                        width: 200,
+                        height: 200,
+                        colorDark: '#000000',
+                        colorLight: '#ffffff',
+                        correctLevel: QRCode.CorrectLevel.M
+                    })
+                },
+                // 开始轮询查询支付状态
+                startPoll(){
+                    this.stopPoll()
+                    this.pollTimer = setInterval(async () => {
+                        this.pollCount++
+                        // 超过 60 次（2分钟）标记过期
+                        if(this.pollCount > 60){
+                            this.stopPoll()
+                            this.expired = true
+                            this.statusTip = '二维码已过期，请刷新'
+                            return
+                        }
+                        try{
+                            const res = await queryPayApi(this.orderNo)
+                            if(res.code === 1){
+                                // 返回文本含交易状态
+                                const txt = res.data || ''
+                                if(txt.indexOf('TRADE_SUCCESS') >= 0 || txt.indexOf('TRADE_FINISHED') >= 0){
+                                    this.stopPoll()
+                                    this.state = 'success'
+                                }
+                            }
+                        }catch(e){}
+                    }, 2000)
+                },
+                stopPoll(){
+                    if(this.pollTimer){
+                        clearInterval(this.pollTimer)
+                        this.pollTimer = null
+                    }
+                },
+                // 降级：跳转支付宝App（手机网站支付）
+                async goWapPay(){
+                    this.stopPoll()
+                    try{
+                        const res = await wapPayApi(this.orderNo)
+                        if(res.code === 1){
+                            document.open()
+                            document.write(res.data)
+                            document.close()
+                        }else{
+                            this.$notify({ type:'warning', message: res.msg || '跳转失败' })
+                            this.startPoll()
+                        }
+                    }catch(e){
+                        this.$notify({ type:'warning', message: '网络异常' })
+                        this.startPoll()
+                    }
+                }
+            }
+        })
+        </script>
+    </body>
+</html>

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0,user-scalable=no,minimal-ui">
+    <title>菩提阁</title>
+    <link rel="icon" href="./../images/favico.ico">
+    <!-- element-ui 样式 -->
+    <link rel="stylesheet" href="../../backend/plugins/element-ui/index.css" />
+    <!-- 通用样式 -->
+    <link rel="stylesheet" href="../styles/index.css" />
+    <link rel="stylesheet" href="../styles/vant.min.css"/>
+    <style>
+        #userInfo {
+            height: 100%;
+            background: #ffffff;
+        }
+        #userInfo .divHead {
+            width: 100%;
+            height: 88rem;
+            opacity: 1;
+            background: #ffc200;
+            position: relative;
+            box-sizing: border-box;
+        }
+        #userInfo .divHead .divTitle {
+            font-size: 18rem;
+            font-family: PingFangSC, PingFangSC-Medium;
+            font-weight: 600;
+            text-align: center;
+            color: #333;
+            line-height: 88rem;
+            position: relative;
+        }
+        #userInfo .divHead .divTitle i {
+            position: absolute;
+            left: 16rem;
+            top: 50%;
+            transform: translate(0, -50%);
+            color: #333;
+            font-size: 22rem;
+            cursor: pointer;
+        }
+        #userInfo .avatarWrap {
+            width: 100%;
+            height: 100rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #ffc200;
+        }
+        #userInfo .avatarWrap img {
+            width: 78rem;
+            height: 78rem;
+            border-radius: 50%;
+            background: #fff;
+            border: 2px solid #fff;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+        }
+        #userInfo .formArea {
+            margin: 16rem 16rem 0 16rem;
+            border-radius: 8rem;
+            background: #f7f7f7;
+            padding: 0 16rem;
+        }
+        #userInfo .formRow {
+            height: 64rem;
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid #ededed;
+        }
+        #userInfo .formRow:last-child {
+            border-bottom: 0;
+        }
+        #userInfo .formRow .label {
+            width: 90rem;
+            font-size: 15rem;
+            font-family: PingFangSC, PingFangSC-Regular;
+            color: #333;
+        }
+        #userInfo .formRow .field {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            position: relative;
+        }
+        #userInfo .formRow .field input {
+            flex: 1;
+            border: 0;
+            background: transparent;
+            outline: none;
+            height: 40rem;
+            font-size: 15rem;
+            font-family: PingFangSC, PingFangSC-Regular;
+            color: #333;
+        }
+        #userInfo .formRow .field input::placeholder {
+            color: #b5b5b5;
+        }
+        #userInfo .formRow .field .iconHelp {
+            color: #ffc200;
+            font-size: 18rem;
+            margin-left: 8rem;
+        }
+        #userInfo .sexRow {
+            display: flex;
+            align-items: center;
+            gap: 16rem;
+        }
+        #userInfo .sexRow .sexOption {
+            width: 96rem;
+            height: 40rem;
+            border: 1px solid #ffc200;
+            border-radius: 6rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4rem;
+            font-size: 14rem;
+            color: #333;
+            cursor: pointer;
+        }
+        #userInfo .sexRow .sexActive {
+            background: #ffc200;
+            font-weight: 500;
+        }
+        #userInfo .saveBtn {
+            margin: 32rem 16rem 0 16rem;
+            height: 44rem;
+            background: #ffc200;
+            color: #333;
+            font-size: 16rem;
+            font-family: PingFangSC, PingFangSC-Medium;
+            font-weight: 500;
+            border-radius: 22rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div id="userInfo" class="app" v-loading="loading">
+        <div class="divHead">
+            <div class="divTitle">
+                <i class="el-icon-arrow-left" @click="goBack"></i>个人信息
+            </div>
+        </div>
+        <div class="avatarWrap">
+            <img :src="form.avatar || './../images/headPage.png'" @error="$event.target.src='./../images/headPage.png'"/>
+        </div>
+        <div class="formArea">
+            <div class="formRow">
+                <div class="label">用户名</div>
+                <div class="field">
+                    <input v-model="form.name" placeholder="请输入用户名" maxlength="20" />
+                </div>
+            </div>
+            <div class="formRow">
+                <div class="label">邮箱</div>
+                <div class="field">
+                    <input v-model="form.phone" placeholder="请输入邮箱/手机号" maxlength="20" />
+                    <i class="el-icon-question iconHelp"></i>
+                </div>
+            </div>
+            <div class="formRow">
+                <div class="label">性别</div>
+                <div class="field sexRow">
+                    <div :class="['sexOption', {sexActive: form.sex === '男'}]" @click="form.sex = '男'">
+                        <i :class="form.sex === '男' ? 'el-icon-male' : 'el-icon-male'"></i>男
+                    </div>
+                    <div :class="['sexOption', {sexActive: form.sex === '女'}]" @click="form.sex = '女'">
+                        <i class="el-icon-female"></i>女
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="saveBtn" @click="saveUser">保存修改</div>
+    </div>
+    <script src="../../backend/plugins/vue/vue.js"></script>
+    <script src="../../backend/plugins/element-ui/index.js"></script>
+    <script src="./../js/vant.min.js"></script>
+    <script src="./../js/base.js"></script>
+    <script src="../../backend/plugins/axios/axios.min.js"></script>
+    <script src="./../js/request.js"></script>
+    <script src="./../api/login.js"></script>
+    <script>
+        Vue.config.errorHandler = function (err, vm, info) {
+            console.error('【Vue Global Error】', err && err.message, '\n  错误信息:', info);
+        };
+        new Vue({
+            el: '#userInfo',
+            data() {
+                return {
+                    loading: false,
+                    form: {
+                        name: '',
+                        phone: '',
+                        sex: '男',
+                        avatar: ''
+                    }
+                }
+            },
+            computed: {},
+            created() {
+                this.loadUser()
+            },
+            mounted() {},
+            methods: {
+                goBack() {
+                    history.go(-1)
+                },
+                async loadUser() {
+                    this.loading = true
+                    const res = await getUserApi()
+                    this.loading = false
+                    if (res && res.code === 1 && res.data) {
+                        this.form.name = res.data.name || ''
+                        this.form.phone = res.data.phone || ''
+                        this.form.sex = res.data.sex || '男'
+                        this.form.avatar = res.data.avatar || ''
+                    } else {
+                        this.$notify({ type: 'warning', message: res ? res.msg : '加载用户信息失败' })
+                    }
+                },
+                async saveUser() {
+                    if (!this.form.name) {
+                        this.$notify({ type: 'warning', message: '请输入用户名' })
+                        return
+                    }
+                    this.loading = true
+                    const res = await updateUserApi({
+                        name: this.form.name,
+                        phone: this.form.phone,
+                        sex: this.form.sex
+                    })
+                    this.loading = false
+                    if (res && res.code === 1) {
+                        this.$notify({ type: 'success', message: '保存成功' })
+                        setTimeout(() => {
+                            //使用 history.back() 回到个人中心，不新增历史记录
+                            //这样个人中心的返回按钮能正确回到菜品页
+                            if (window.history.length > 1) {
+                                history.go(-1)
+                            } else {
+                                window.location.href = '/front/page/user.html'
+                            }
+                        }, 600)
+                    } else {
+                        this.$notify({ type: 'warning', message: res ? res.msg : '保存失败' })
+                    }
+                }
+            }
+        })
+    </script>
+</body>
+</html>

@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0,user-scalable=no,minimal-ui">
+    <title>菩提阁</title>
+    <link rel="icon" href="./../images/favico.ico">
+    <!--element-ui的样式-->
+    <link rel="stylesheet" href="../../backend/plugins/element-ui/index.css" />
+    <!-- 引入样式  -->
+    <link rel="stylesheet" href="../styles/index.css" />
+    <!--引入vant样式-->
+    <link rel="stylesheet" href="../styles/vant.min.css"/>
+    <!--本页面内容的样式-->
+    <link rel="stylesheet" href="./../styles/user.css" />
+    <style>
+        .font1{
+            font-size: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div id="user" class="app">
+        <div class="divHead">
+            <div class="divTitle">
+                <i class="el-icon-arrow-left" @click="goBack"></i>个人中心
+            </div>
+            <div class="divUser">
+                <img :src="userInfo.avatar || './../images/headPage.png'" @error="$event.target.src='./../images/headPage.png'"/>
+                <div class="desc">
+                    <div class="divName">
+                        {{isLoggedIn ? (userInfo.name || userInfo.phone || '未设置昵称') : '未登录'}}
+                        <img :src="(userInfo.sex === '女') ? './../images/women.png' : './../images/user.png'"/>
+                    </div>
+                    <div class="divPhone">{{isLoggedIn ? (userInfo.phone || userPhone || '未绑定') : ''}}</div>
+                </div>
+            </div>
+        </div>
+        <div class="divContent">
+            <div class="divLinks">
+                <div class="item" @click="toUserInfoPage">
+                    <img src="./../images/user.png"/>
+                    <span class="font1">个人信息</span>
+                    <i class="el-icon-arrow-right"></i>
+                </div>
+                <div class="divSplit"></div>
+                <div class="item" @click="toAddressPage">
+                    <img src="./../images/locations.png"/>
+                    <span class="font1">地址管理</span>
+                    <i class="el-icon-arrow-right"></i>
+                </div>
+                <div class="divSplit"></div>
+                <div class="item" @click="toOrderPage">
+                    <img src="./../images/orders.png"/>
+                    <span class="font1">历史订单</span>
+                    <i class="el-icon-arrow-right"></i>
+                </div>
+            </div>
+            <div class="divOrders" v-if="order[0]">
+                <div class="title">最新订单</div>
+                <div class="timeStatus">
+                    <span>{{order[0].orderTime}}</span>
+                    <span>{{getStatus(order[0].status)}}</span>
+                    <!-- <span>正在派送</span> -->
+                </div>
+                <div class="dishList">
+                    <div v-for="(item,index) in (order[0].orderDetails || [])" :key="index" class="item">
+                        <span>{{item.name}}</span>
+                        <span>x{{item.number}}</span>
+                    </div>
+                </div>
+                <div class="result">
+                    <span>共{{order[0].sumNum}} 件商品,实付</span>
+                    <span class="price">￥{{order[0].amount}}</span>
+                </div>
+                <div class="btn" v-if="order[0].status === 4">
+                    <div class="btnAgain" @click="addOrderAgain">再来一单</div>
+                </div>
+            </div>
+            <div class="quitLogin" @click="toPageLogin">
+                退出登录
+            </div>
+        </div>
+    </div>
+    
+    <!-- 开发环境版本，包含了有帮助的命令行警告 -->
+    <script src="../../backend/plugins/vue/vue.js"></script>
+    <!-- 引入组件库 -->
+    <script src="../../backend/plugins/element-ui/index.js"></script>
+    <!-- 引入vant组件 -->
+    <script src="./../js/vant.min.js"></script>    
+    <!--不同屏幕尺寸根字体设置-->
+    <script src="./../js/base.js"></script>
+    <!-- 引入axios -->
+    <script src="../../backend/plugins/axios/axios.min.js"></script>
+    <script src="./../js/request.js"></script>
+    <script src="./../api/order.js"></script>
+    <script src="./../api/login.js"></script>
+    <script>
+        // 全局错误拦截
+        Vue.config.errorHandler = function (err, vm, info) {
+            console.error('【Vue Global Error】', err && err.message, '\n  错误信息:', info, '\n  组件:', vm && vm.$options && (vm.$options._componentTag || vm.$options.name || 'anonymous'));
+            console.error('  堆栈:', err && err.stack);
+        };
+        new Vue({
+            el:"#user",
+            data(){
+                return {
+                    form:{
+                        phone:'',
+                        code:''
+                    },
+                    msgFlag:false,
+                    order:[{
+                        orderTime:'',
+                        status:undefined,
+                        orderDetails:[{
+                            name:'',
+                            number:undefined,
+                        }],
+                        amount:undefined,
+                        sumNum:0,
+                    }],
+                    userInfo:{
+                        name:'',
+                        phone:'',
+                        sex:'男',
+                        avatar:''
+                    },
+                    userPhone:'',
+                    isLoggedIn:false       // 是否已登录（根据 /user/get 接口返回判断）
+                }
+            },
+            computed:{},
+            created(){
+                this.userPhone =sessionStorage.getItem("userPhone")
+                this.initData()
+            },
+            mounted(){
+                // 监听 pageshow：从 bfcache 恢复时重新获取用户信息
+                // 解决 user-info.html 修改用户名后返回 user.html 显示旧数据的问题
+                window.addEventListener('pageshow', (event) => {
+                    if (event.persisted) {
+                        this.refreshUserInfo()
+                    }
+                })
+            },
+            methods:{
+                async refreshUserInfo(){
+                    const response = await getUserApi()
+                    if (response && response.code === 1 && response.data) {
+                        this.isLoggedIn = true
+                        this.userInfo = response.data
+                    }
+                },
+                goBack(){
+                    history.go(-1)
+
+                },
+                toUserInfoPage(){
+                    window.requestAnimationFrame(()=>{
+                        window.location.href = '/front/page/user-info.html'
+                    })
+                },
+                toAddressPage(){
+                    window.requestAnimationFrame(()=>{
+                        window.location.href = '/front/page/address.html'
+                    })  
+                },
+                toOrderPage(){
+                    window.requestAnimationFrame(()=>{
+                        window.location.href = '/front/page/order.html'
+                    }) 
+                },
+                initData(){
+                    this.getLatestOrder()
+                },
+                async getLatestOrder(){
+                    const params = {
+                        page:1,
+                        pageSize:1
+                    }
+                    const res = await orderPagingApi(params)
+                    if(res.code === 1){
+                        this.order = res.data.records || []
+                        // 兜底：补 orderDetails 字段
+                        this.order.forEach(item => {
+                            if (!item.orderDetails) item.orderDetails = []
+                            let number = 0
+                            item.orderDetails.forEach(ele => { number += (ele.number || 0) })
+                            item.sumNum = number
+                        })
+                    }else{
+                        this.$notify({ type:'warning', message:res.msg});
+                    }
+    
+                    const response = await getUserApi()
+                    if (response && response.code === 1 && response.data) {
+                        this.isLoggedIn = true
+                        this.userInfo = response.data
+                    }
+                },
+                getStatus(status){
+                    let str = ''
+                    switch(status){
+                        case 1:
+                            str =  '待付款'
+                        break;
+                        case 2:
+                            str =  '正在派送'
+                        break;
+                        case 3:
+                            str =  '已派送'
+                        break;
+                        case 4:
+                            str =  '已完成'
+                        break;
+                        case 5:
+                            str =  '已取消'
+                        break;
+
+                    }
+                    return str
+                },
+                async addOrderAgain(){
+                    const res = await orderAgainApi({id:this.order[0].id})
+                    if(res.code === 1){
+                        window.requestAnimationFrame(()=>{
+                            window.location.href = '/front/index.html'
+                        }) 
+                    }else{
+                        this.$notify({ type:'warning', message:res.msg});
+                    }
+                },
+                async toPageLogin(){
+                    const res = await loginoutApi()
+                    if(res.code === 1){
+                        window.requestAnimationFrame(()=>{
+                            window.location.href = '/front/page/login.html'
+                        }) 
+                    }else{
+                        this.$notify({ type:'warning', message:res.msg});
+                    }                
+                }
+            }
+        })
+    </script>
+</body>
+</html>
