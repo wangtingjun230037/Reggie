@@ -41,3 +41,6 @@ img_test.png
 
 # 根目录 application.yml 是 src/main/resources/application.yml 的副本，不入库避免混淆
 /application.yml
+
+# Node.js 依赖
+node_modules/
